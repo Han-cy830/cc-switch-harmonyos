@@ -71,15 +71,20 @@ export class DatabaseService {
       rs.close();
       if (count > 0) return;
       const now = new Date().toISOString();
-      const presets = getAllPresets();
+      const presets: ProviderPreset[] = getAllPresets();
+      if (presets.length === 0) return;
+      const rows: string[] = [];
+      const args: relationalStore.ValueType[] = [];
       for (let i = 0; i < presets.length; i++) {
-        const p = presets[i];
-        const isFirst = (p.id.endsWith('-official') || p.id.endsWith('-default')) ? 1 : 0;
-        await this.store.executeSql(
-          'INSERT INTO providers (id,app_type,name,base_url,model,category,color,is_current,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-          [p.id, p.appType, p.name, p.baseUrl, p.model, p.category, p.color, isFirst, i, now, now]
-        );
+        const p: ProviderPreset = presets[i];
+        const isFirst: number = (p.id.endsWith('-official') || p.id.endsWith('-default')) ? 1 : 0;
+        rows.push('(?,?,?,?,?,?,?,?,?,?,?)');
+        args.push(p.id, p.appType, p.name, p.baseUrl, p.model, p.category, p.color, isFirst, i, now, now);
       }
+      await this.store.executeSql(
+        'INSERT INTO providers (id,app_type,name,base_url,model,category,color,is_current,sort_order,created_at,updated_at) VALUES ' + rows.join(','),
+        args
+      );
     } catch (e) {
       console.error('seedDefaults failed: ' + JSON.stringify(e));
     }
